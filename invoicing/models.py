@@ -14,15 +14,18 @@ class Invoice(models.Model):
 
     def __str__(self):
         return f"Invoice {self.invoice_number} - {self.customer_name}"
-    
+
     @property
-    def customer_name(self):
+    def extracted_customer_name(self):
+        """Customer name extracted from OCR data"""
         return self.ocr_dump.get('customer_name', None)
-    
+
     @property
-    def invoice_date(self):
+    def extracted_invoice_date(self):
+        """Invoice date extracted from OCR data"""
         return self.ocr_dump.get('invoice_date', None)
-    
+
     @property
-    def total_amount(self):
+    def extracted_total_amount(self):
+        """Total amount extracted from OCR data"""
         return self.ocr_dump.get('grand_total', None)

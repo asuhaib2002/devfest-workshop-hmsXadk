@@ -11,7 +11,7 @@ class InvoiceAdmin(admin.ModelAdmin):
     list_display = ('invoice_number', 'customer_name', 'hospital', 'generated_by', 'has_file', 'ocr_status')
     list_filter = ('hospital', 'generated_by')
     search_fields = ('invoice_number', 'customer_name')
-    readonly_fields = ('formatted_ocr_dump',)
+    readonly_fields = ('extracted_customer_name', 'extracted_invoice_date', 'extracted_total_amount', 'formatted_ocr_dump')
 
     fieldsets = (
         ('Invoice Information', {
@@ -22,7 +22,7 @@ class InvoiceAdmin(admin.ModelAdmin):
             'description': 'Upload an invoice file (PDF or image). OCR processing will happen automatically in the background.'
         }),
         ('OCR Results', {
-            'fields': ('formatted_ocr_dump',),
+            'fields': ('extracted_customer_name', 'extracted_invoice_date', 'extracted_total_amount', 'formatted_ocr_dump'),
             'description': 'Extracted data from the uploaded invoice (populated automatically after upload)'
         }),
     )
@@ -38,13 +38,15 @@ class InvoiceAdmin(admin.ModelAdmin):
         if not obj.ocr_dump:
             return format_html('<span style="color: gray;">No data</span>')
 
-        status = obj.ocr_dump.get('status', 'unknown')
-        if status == 'success':
-            return format_html('<span style="color: green;">✓ Processed</span>')
-        elif status == 'error':
+        # Check for error status
+        if obj.ocr_dump.get('status') == 'error':
             return format_html('<span style="color: red;">✗ Error</span>')
-        else:
-            return format_html('<span style="color: orange;">⚠ {}</span>', status)
+
+        # If we have extracted data, consider it successful
+        if obj.ocr_dump.get('customer_name') or obj.ocr_dump.get('invoice_number'):
+            return format_html('<span style="color: green;">✓ Processed</span>')
+
+        return format_html('<span style="color: orange;">⚠ Processing</span>')
     ocr_status.short_description = 'OCR Status'
 
     def formatted_ocr_dump(self, obj):
